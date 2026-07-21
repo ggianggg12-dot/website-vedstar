@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TDS-1531 - VEDSTAR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ============ GIỮ NGUYÊN NHẬN DIỆN GỐC ============
+   Nền trắng · chữ đen · điểm nhấn đỏ · footer tối · font bo tròn */
+:root{
+  --red:#E8262A;          /* đỏ nhận diện (khối số, nút) */
+  --red-dk:#C71E22;
+  --ink:#1A1A1A;          /* chữ đen như bản gốc */
+  --body:#3D3D3D;
+  --muted:#8A8A8A;
+  --line:#E8E8E8;
+  --bg:#FFFFFF;
+  --bg-soft:#F7F7F8;
+  --dark:#151B26;         /* nền footer "KẾT NỐI" gốc */
+  --f:'Quicksand',system-ui,sans-serif;
+  --wrap:1180px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:120px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{font-family:var(--f);color:var(--body);background:var(--bg);font-size:15.5px;line-height:1.7;font-weight:500}
+img{max-width:100%;display:block}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.wrap{max-width:var(--wrap);margin:0 auto;padding:0 22px}
+h1,h2,h3,h4{color:var(--ink);font-weight:700;line-height:1.25}
+
+/* ---------- HEADER (giữ như bản gốc: nền trắng) ---------- */
+.hdr{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:70}
+.hdr .wrap{display:flex;align-items:center;gap:30px;height:72px}
+.logo{display:flex;align-items:center;gap:9px}
+.logo svg{width:30px;height:30px}
+.logo b{font-size:24px;font-weight:700;color:var(--ink);letter-spacing:.04em}
+.nav{display:flex;gap:26px;margin-left:auto}
+.nav a{font-size:14.5px;font-weight:600;color:var(--ink);padding:6px 0;border-bottom:2px solid transparent;transition:.15s}
+.nav a:hover,.nav a.on{color:var(--red);border-color:var(--red)}
+.hot{font-size:14px;font-weight:700;color:var(--red);white-space:nowrap}
+.burger{display:none;background:none;border:0;cursor:pointer;padding:6px;color:var(--ink)}
+.burger svg{width:24px;height:24px}
+
+/* ---------- BREADCRUMB (giữ nguyên) ---------- */
+.crumb{border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+.crumb .wrap{display:flex;gap:8px;align-items:center;height:42px;flex-wrap:wrap}
+.crumb a:hover{color:var(--red)}
+.crumb b{color:var(--ink);font-weight:600}
+
+/* ---------- HERO (bố cục gốc: ảnh trái, thông tin phải) ---------- */
+.hero{padding:40px 0 48px}
+.hero-grid{display:grid;grid-template-columns:1fr 1.1fr;gap:52px;align-items:start}
+
+/* Gallery + 360 (BỔ SUNG theo đề xuất: "ảnh xoay 360 độ như Schneider") */
+.gal-main{border:1px solid var(--line);border-radius:10px;background:#fff;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+.gal-main img{width:100%;height:100%;object-fit:contain;padding:24px;transition:transform .1s linear}
+.gal-main.spin{cursor:grab}
+.gal-main.spin:active{cursor:grabbing}
+.tag360{position:absolute;left:12px;top:12px;background:var(--red);color:#fff;font-size:11px;font-weight:700;padding:5px 10px;border-radius:99px;display:none;align-items:center;gap:5px}
+.gal-main.spin .tag360{display:flex}
+.spin-hint{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:12px;color:var(--muted);display:none}
+.gal-main.spin .spin-hint{display:block}
+.thumbs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:8px}
+.thumb{border:1.5px solid var(--line);border-radius:8px;background:#fff;aspect-ratio:1;padding:6px;cursor:pointer;transition:.15s;position:relative;font-family:var(--f)}
+.thumb img{width:100%;height:78%;object-fit:contain}
+.thumb span{display:block;text-align:center;font-size:9px;font-weight:600;color:var(--muted)}
+.thumb:hover{border-color:#bbb}
+.thumb.on{border-color:var(--red)}
+.thumb.t360{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--red);font-weight:700;font-size:12px}
+.thumb.t360 svg{width:22px;height:22px}
+
+.h-name h1{font-size:44px;margin-bottom:4px}
+.sku{font-size:13.5px;color:var(--muted);margin-bottom:18px}
+.sku b{color:var(--ink)}
+.lede{list-style:none;margin-bottom:22px}
+.lede li{position:relative;padding-left:20px;margin-bottom:9px;font-size:15px}
+.lede li::before{content:"";position:absolute;left:0;top:11px;width:8px;height:8px;border-radius:50%;background:var(--red)}
+.acts{display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:13px 24px;border-radius:99px;font-family:var(--f);font-size:14.5px;font-weight:700;cursor:pointer;border:2px solid transparent;transition:.18s}
+.btn svg{width:16px;height:16px}
+.btn-r{background:var(--red);color:#fff}
+.btn-r:hover{background:var(--red-dk)}
+.btn-o{background:#fff;color:var(--ink);border-color:var(--ink)}
+.btn-o:hover{background:var(--ink);color:#fff}
+
+/* ---------- THANH NEO TỪNG PHẦN (BỔ SUNG theo đề xuất) ---------- */
+.anav{position:sticky;top:72px;z-index:60;background:rgba(255,255,255,.98);border-bottom:1px solid var(--line)}
+.anav .wrap{display:flex;gap:4px;height:52px;align-items:center;overflow-x:auto;scrollbar-width:none}
+.anav .wrap::-webkit-scrollbar{display:none}
+.anav a{font-size:13.5px;font-weight:600;color:var(--muted);padding:8px 16px;border-radius:99px;white-space:nowrap;transition:.15s}
+.anav a:hover{color:var(--ink);background:var(--bg-soft)}
+.anav a.on{color:#fff;background:var(--red)}
+
+section[id]{padding:56px 0;border-bottom:1px solid var(--line)}
+.sec-h{margin-bottom:28px}
+.sec-h .kicker{font-size:11.5px;font-weight:700;letter-spacing:.18em;color:var(--muted);text-transform:uppercase;margin-bottom:6px}
+h2{font-size:32px}
+
+/* ---------- TÍNH NĂNG CHÍNH — không khung, chỉ số nhỏ + đường kẻ mảnh ---------- */
+.feat-rows{max-width:920px}
+.frow{display:flex;border-bottom:1px solid var(--line);background:transparent}
+.frow:last-child{border-bottom:0}
+.fnum{width:74px;flex-shrink:0;display:flex;align-items:flex-start;justify-content:flex-start;padding-top:30px;font-size:17px;font-weight:700;color:var(--red);letter-spacing:.05em}
+.fbody{padding:26px 0}
+.fbody h3{font-size:22px;margin-bottom:8px}
+.fbody p{font-size:16px;color:var(--body)}
+
+/* ---------- CHỨNG CHỈ — badges, không khung ---------- */
+.badges{display:flex;flex-wrap:wrap;gap:10px}
+.badge{border:1.5px solid var(--ink);border-radius:99px;padding:8px 18px;font-size:13.5px;font-weight:700;color:var(--ink);display:inline-flex;align-items:center;gap:7px;transition:.15s}
+.badge:hover{background:var(--ink);color:#fff}
+.badge svg{width:14px;height:14px}
+
+/* ---------- ƯU ĐIỂM — kiểu danh sách check (Schneider), dễ đọc, không đóng khung ---------- */
+.bens{max-width:920px}
+.ben{display:grid;grid-template-columns:44px 1fr;gap:0 16px;padding:26px 0;border-bottom:1px solid var(--line)}
+.ben:last-child{border-bottom:0}
+.ben .ck{width:32px;height:32px;margin-top:3px;border-radius:50%;background:#FDECEC;color:var(--red);display:flex;align-items:center;justify-content:center}
+.ben .ck svg{width:17px;height:17px}
+.ben h3{font-size:21px;margin-bottom:7px;display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.ben p{grid-column:2;font-size:16px;max-width:780px}
+.opt{display:inline-block;font-size:11.5px;font-weight:700;color:var(--red);border:1px solid var(--red);border-radius:99px;padding:1px 8px}
+
+/* ---------- THÔNG SỐ (giữ nguyên nội dung, chuẩn dạng bảng) ---------- */
+table{width:100%;border-collapse:collapse;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+tbody tr{border-bottom:1px solid var(--line)}
+tbody tr:last-child{border-bottom:0}
+tbody tr:nth-child(even){background:var(--bg-soft)}
+th{text-align:left;padding:16px 22px;font-size:15.5px;font-weight:600;color:var(--body);width:42%;vertical-align:top}
+td{padding:16px 22px;font-size:15.5px;font-weight:700;color:var(--ink);vertical-align:top}
+td small{display:block;font-size:13px;font-weight:500;color:var(--muted);margin-top:2px}
+
+/* ---------- TÀI LIỆU — kiểu Schneider "Tài liệu chính" (BỔ SUNG) ---------- */
+.doc-box{border:1px solid var(--line);border-radius:10px;padding:22px}
+.doc-box h3{font-size:17px;margin-bottom:16px}
+.doc-item{display:flex;align-items:center;gap:11px;padding:10px 4px;border-bottom:1px dashed var(--line);font-size:14px;font-weight:600;color:var(--ink);transition:.12s}
+.doc-item:last-of-type{border-bottom:0}
+.doc-item:hover{color:var(--red)}
+.pdf-ic{width:26px;height:26px;flex-shrink:0;border-radius:5px;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;font-size:8.5px;font-weight:700;letter-spacing:.03em}
+.pdf-ic.gray{background:#5A6472}
+.doc-item .dl{margin-left:auto;color:var(--muted)}
+.doc-item:hover .dl{color:var(--red)}
+.doc-more{display:inline-block;margin-top:14px;font-size:13.5px;font-weight:700;color:var(--red)}
+.doc-more:hover{text-decoration:underline}
+
+/* ---------- SẢN PHẨM LIÊN QUAN (BỔ SUNG) ---------- */
+.rel{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.rc{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;transition:.18s}
+.rc:hover{border-color:var(--red);transform:translateY(-3px);box-shadow:0 8px 22px rgba(0,0,0,.07)}
+.rc-img{aspect-ratio:4/3;background:var(--bg-soft);display:flex;align-items:center;justify-content:center;padding:14px;border-bottom:1px solid var(--line)}
+.rc-img img{max-height:100%;object-fit:contain}
+.rc-b{padding:14px 16px}
+.rc-b .k{font-size:10.5px;font-weight:700;letter-spacing:.1em;color:var(--red);text-transform:uppercase;margin-bottom:2px}
+.rc-b h4{font-size:18px;margin-bottom:3px}
+.rc-b p{font-size:12.5px;color:var(--muted)}
+.rc.cur{border-color:var(--red)}
+
+/* ---------- ĐỒNG HÀNH (giữ nguyên) ---------- */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.step{border:1px solid var(--line);border-radius:10px;padding:24px;text-align:center}
+.step .ic{width:52px;height:52px;margin:0 auto 12px;border-radius:50%;border:2px solid var(--red);color:var(--red);display:flex;align-items:center;justify-content:center}
+.step .ic svg{width:22px;height:22px}
+.step h3{font-size:18px;margin-bottom:4px}
+.step p{font-size:13.5px}
+
+/* ---------- LIÊN HỆ (form đã sửa trường) ---------- */
+.ct{display:grid;grid-template-columns:1fr 1.15fr;gap:48px;align-items:start}
+.ct-info p{margin-bottom:20px}
+.ct-row{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line);font-size:14.5px}
+.ct-row:last-child{border-bottom:1px solid var(--line)}
+.ct-row svg{width:17px;height:17px;color:var(--red);flex-shrink:0}
+.ct-row b{color:var(--ink)}
+form{border:1px solid var(--line);border-radius:10px;padding:26px}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.fg{margin-bottom:14px}
+label{display:block;font-size:13px;font-weight:700;color:var(--ink);margin-bottom:6px}
+label em{color:var(--red);font-style:normal}
+input,select,textarea{width:100%;padding:11px 14px;border:1.5px solid var(--line);border-radius:8px;font-family:var(--f);font-size:14px;font-weight:500;color:var(--ink);background:#fff;transition:.15s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--red)}
+textarea{resize:vertical;min-height:90px}
+.hint{font-size:12px;color:var(--muted);margin-top:10px}
+.ok{display:none;background:#F0FAF3;border:1px solid #B9E2C6;color:#1F7A4C;padding:12px 14px;border-radius:8px;font-size:13.5px;font-weight:600;margin-bottom:14px}
+.ok.show{display:block}
+
+/* ---------- FOOTER (giữ nền tối như bản gốc, link MXH đã sửa) ---------- */
+footer{background:var(--dark);color:#A7B0BE;padding:48px 0 0;font-size:14px}
+.f-grid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:38px;padding-bottom:36px;border-bottom:1px solid rgba(255,255,255,.1)}
+footer h5{color:#fff;font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:14px}
+footer ul{list-style:none}
+footer li{margin-bottom:8px}
+footer a:hover{color:#fff}
+.soc{display:flex;gap:10px;margin-top:14px}
+.soc a{width:38px;height:38px;border-radius:8px;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;color:#fff;transition:.15s}
+.soc a:hover{background:var(--red)}
+.soc svg{width:17px;height:17px}
+.f-bot{display:flex;justify-content:space-between;padding:16px 0;font-size:12.5px;color:#6E7887;flex-wrap:wrap;gap:8px}
+
+@media(max-width:1000px){
+  .hero-grid,.ct{grid-template-columns:1fr;gap:30px}
+    .rel{grid-template-columns:repeat(2,1fr)}
+  .steps{grid-template-columns:1fr}
+  .f-grid{grid-template-columns:1fr 1fr}
+  .nav{display:none}
+  .burger{display:block;margin-left:auto}
+  .h-name h1{font-size:36px}
+  h2{font-size:26px}
+  section[id]{padding:40px 0}
+}
+@media(max-width:560px){
+  .f2{grid-template-columns:1fr}
+  .rel{grid-template-columns:1fr}
+  .f-grid{grid-template-columns:1fr}
+  .thumbs{grid-template-columns:repeat(5,1fr)}
+  .acts .btn{flex:1;justify-content:center}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER — giữ nguyên bố cục gốc -->
+<header class="hdr">
+  <div class="wrap">
+    <a href="#" class="logo" aria-label="VEDSTAR - Trang chủ">
+      <svg viewBox="0 0 24 24" fill="#E8262A"><path d="M12 1.6l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 16.8 5.9 20.2l1.4-6.8L2.2 8.7l6.9-.8z"/></svg>
+      <b>VEDSTAR</b>
+    </a>
+    <nav class="nav">
+      <a href="#">Trang chủ</a>
+      <a href="#" class="on">Sản phẩm &amp; Giải pháp</a>
+      <a href="#">Dịch vụ</a>
+      <a href="#">Về VEDSTAR</a>
+      <a href="#">Tin tức &amp; Sự kiện</a>
+      <a href="#lien-he">Liên hệ</a>
+    </nav>
+    <a href="tel:0249821234" class="hot">024.982.1234</a>
+    <button class="burger" aria-label="Mở menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+  </div>
+</header>
+
+<!-- BREADCRUMB — giữ nguyên -->
+<div class="crumb">
+  <div class="wrap">
+    <a href="#">Trang chủ</a> ›
+    <a href="#">Sản phẩm &amp; Giải pháp</a> ›
+    <a href="#">Bù công suất phản kháng</a> ›
+    <a href="#">SmartCap</a> ›
+    <b>TDS-1531</b>
+  </div>
+</div>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="gal-main" id="galMain">
+        <span class="tag360">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:12px;height:12px"><path d="M21 12a9 9 0 11-3-6.7M21 3v6h-6"/></svg>
+          360°
+        </span>
+        <img id="mainImg" src="https://vedstar.com.vn/wp-content/uploads/2025/09/20181220144418_85239-1.jpg" alt="Bộ điều khiển tụ bù TDS-1531">
+        <span class="spin-hint">Kéo sang trái / phải để xoay sản phẩm</span>
+      </div>
+      <div class="thumbs">
+        <button class="thumb on" data-alt="Mặt trước"><img src="https://vedstar.com.vn/wp-content/uploads/2025/09/20181220144418_85239-1.jpg" alt=""><span>Mặt trước</span></button>
+        <button class="thumb" data-alt="Góc nghiêng"><img src="https://vedstar.com.vn/wp-content/uploads/2025/09/20181220144418_85239-1.jpg" alt=""><span>Góc nghiêng</span></button>
+        <button class="thumb" data-alt="Cổng kết nối"><img src="https://vedstar.com.vn/wp-content/uploads/2025/09/20181220144418_85239-1.jpg" alt=""><span>Cổng kết nối</span></button>
+        <button class="thumb" data-alt="Lắp trong tủ"><img src="https://vedstar.com.vn/wp-content/uploads/2025/09/20181220144418_85239-1.jpg" alt=""><span>Lắp trong tủ</span></button>
+        <button class="thumb t360" id="btn360" aria-label="Xem ảnh xoay 360 độ">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 11-3-6.7M21 3v6h-6"/></svg>
+          360°
+        </button>
+      </div>
+    </div>
+
+    <div class="h-name">
+      <h1>TDS-1531</h1>
+      <!-- Đã sửa: bỏ dấu "/" thừa -->
+      <div class="sku">Mã sản phẩm: <b>TDS-1531/3</b></div>
+      <!-- Đã sửa lỗi chính tả; bỏ đoạn mô tả bị lặp -->
+      <ul class="lede">
+        <li>Thiết bị điều khiển chuyên dụng cho hệ thống tụ bù hạ thế, tích hợp đầy đủ chức năng đo lường, giám sát và phân tích chất lượng điện năng.</li>
+        <li>Kết hợp điều khiển linh hoạt, bảo vệ hệ thống và truyền thông đa giao thức — giải pháp điều khiển trung tâm hiệu quả và tin cậy.</li>
+      </ul>
+      <div class="acts">
+        <a href="#lien-he" class="btn btn-r">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v12H7l-3 3z"/></svg>
+          Liên hệ để nhận báo giá
+        </a>
+        <a href="#tai-lieu" class="btn btn-o">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v11m0 0l-4-4m4 4l4-4M4 19h16"/></svg>
+          Tải tài liệu kỹ thuật
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- THANH NEO TỪNG PHẦN — bổ sung theo đề xuất "di chuyển xuống luôn phần đó" -->
+<nav class="anav" aria-label="Điều hướng trong trang">
+  <div class="wrap">
+    <a href="#tinh-nang" class="on">Tính năng chính</a>
+    <a href="#chung-chi">Chứng chỉ</a>
+    <a href="#uu-diem">Ưu điểm</a>
+    <a href="#thong-so">Thông số kỹ thuật</a>
+    <a href="#tai-lieu">Tài liệu</a>
+    <a href="#lien-quan">Sản phẩm liên quan</a>
+    <a href="#lien-he">Liên hệ</a>
+  </div>
+</nav>
+
+<!-- TÍNH NĂNG CHÍNH + CHỨNG CHỈ -->
+<section id="tinh-nang">
+  <div class="wrap">
+    <div class="sec-h">
+      <div class="kicker">Tính năng chính</div>
+      <h2>Tích hợp trong một thiết bị duy nhất</h2>
+      <p style="margin-top:12px;font-size:19px;font-weight:600;color:var(--ink);max-width:800px">Thiết bị đo lường và điều khiển hạ áp: đo lường, thống kê, tín hiệu, bảo vệ và bù công suất phản kháng tự động — trong một thiết bị.</p>
+    </div>
+    <div class="feat-rows">
+      <div class="frow">
+        <div class="fnum">01</div>
+        <div class="fbody">
+          <h3>Bù công suất phản kháng tự động, giữ cosφ đạt ngưỡng</h3>
+          <p>Tự động đóng/cắt các bộ tụ bù dòng TDS (SmartCap) qua truyền thông RS-485 để duy trì hệ số công suất theo giá trị cài đặt, sai số điều khiển cosφ ±0.01 — hạn chế bị tính tiền công suất phản kháng.</p>
+        </div>
+      </div>
+      <div class="frow">
+        <div class="fnum">02</div>
+        <div class="fbody">
+          <h3>Đo lường và thống kê với cấp chính xác 0.5</h3>
+          <p>Đo thời gian thực điện áp ba pha, dòng điện, hệ số công suất, công suất tác dụng/phản kháng, điện năng và sóng hài. Thống kê theo giờ và cực trị hằng ngày, lưu trong thiết bị một năm, không mất khi mất điện.</p>
+        </div>
+      </div>
+      <div class="frow">
+        <div class="fnum">03</div>
+        <div class="fbody">
+          <h3>Bảo vệ hệ thống và cảnh báo tại chỗ</h3>
+          <p>Bảo vệ quá áp, thấp áp, quá sóng hài và quá dòng thứ tự không; tự khóa đầu ra điều khiển khi bảo vệ tác động. Hai đầu ra cảnh báo tiếp điểm rơ-le đưa tín hiệu về hệ thống.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CHỨNG CHỈ / TIÊU CHUẨN — chuyển xuống thành phần riêng, không đóng khung -->
+<section id="chung-chi">
+  <div class="wrap">
+    <div class="sec-h">
+      <div class="kicker">Tin cậy đã kiểm chứng</div>
+      <h2>Chứng chỉ / Tiêu chuẩn</h2>
+    </div>
+    <div class="badges">
+      <a class="badge" href="#tai-lieu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6v20h12V6z"/><path d="M14 2v4h4"/></svg>
+        IEC 61000-4-5
+      </a>
+      <a class="badge" href="#tai-lieu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6v20h12V6z"/><path d="M14 2v4h4"/></svg>
+        GB/T 7261
+      </a>
+    </div>
+    <p style="font-size:13px;color:var(--muted);margin-top:14px">Nhấn vào từng tiêu chuẩn để tải bản chứng chỉ tương ứng tại khu Tài liệu.</p>
+  </div>
+</section>
+
+<!-- ƯU ĐIỂM -->
+<section id="uu-diem">
+  <div class="wrap">
+    <div class="sec-h">
+      <div class="kicker">Vì sao chọn TDS-1531</div>
+      <h2>Ưu điểm</h2>
+    </div>
+    <div class="bens">
+      <article class="ben">
+        <span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg></span><h3>Gộp đo lường, giám sát và điều khiển bù trong một thiết bị</h3>
+        <p>Một thiết bị đảm nhận đo lường phân phối hạ áp, thống kê, tín hiệu, bảo vệ, điều khiển từ xa và bù công suất phản kháng tự động — giảm số thiết bị rời phải lắp trong tủ.</p>
+      </article>
+      <article class="ben">
+        <span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg></span><h3>Lắp gắn chìm vào mặt tủ hiện có</h3>
+        <p>Kích thước 270 × 140 × 125 mm, chỉ cần khoét lỗ 258 × 128 mm trên mặt tủ và cố định bằng khung kẹp phía sau — phù hợp tủ tụ bù, tủ hạ thế đang vận hành.</p>
+      </article>
+      <article class="ben">
+        <span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg></span><h3>Màn hình LCD màu 5.0 inch, điều khiển bằng núm xoay</h3>
+        <p>Hiển thị trực quan, thao tác xoay – nhấn để chọn và xác nhận; đèn báo trạng thái từng bộ tụ (xanh: nhả, đỏ: đang chạy, vàng: lỗi). Người vận hành làm quen nhanh.</p>
+      </article>
+      <article class="ben">
+        <span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg></span><h3>Truyền thông đầy đủ, hỗ trợ giao thức Modbus</h3>
+        <p>Cổng RS-232, ba cổng RS-485 (trong đó một cổng chạy giao thức Modbus) và cổng USB — kết nối phần mềm quản lý phân phối của Vedstar hoặc hệ SCADA của nhà sản xuất khác.</p>
+      </article>
+      <article class="ben">
+        <span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg></span><h3>Đọc dữ liệu và nâng cấp từ xa <span class="opt">TÙY CHỌN</span></h3>
+        <p>Tùy chọn module Bluetooth, GPRS hoặc module mạng: đo và tín hiệu từ xa, điều chỉnh từ xa, nâng cấp chương trình qua GPRS; cắm USB là tự động tải toàn bộ dữ liệu — phù hợp khi quản lý nhiều trạm.</p>
+      </article>
+      <article class="ben">
+        <span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg></span><h3>Bền bỉ trong môi trường công nghiệp</h3>
+        <p>Làm việc từ −25 đến +65 °C, có khả năng chống nhiễu điện từ, hoạt động được ngoài trời. Cấu trúc mô-đun phần cứng và phần mềm có dự phòng, cho phép mở rộng theo yêu cầu.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- THÔNG SỐ + TÀI LIỆU -->
+<section id="thong-so">
+  <div class="wrap">
+    <div class="sec-h">
+      <div class="kicker">Dữ liệu kỹ thuật</div>
+      <h2>Thông số kỹ thuật</h2>
+    </div>
+    <table>
+      <tbody>
+        <tr><th>Nguồn điện cấp</th><td>AC 220 (380) V ± 20%</td></tr>
+        <tr><th>Công suất tiêu thụ</th><td>&lt; 5 W</td></tr>
+        <tr><th>Điện áp lấy mẫu</th><td>220 V <small>hệ 3 pha 4 dây</small>380 V <small>hệ 3 pha 3 dây</small></td></tr>
+        <tr><th>Dòng điện lấy mẫu</th><td>≤ 5 A</td></tr>
+        <tr><th>Cấp chính xác đo lường</th><td>Điện áp / dòng điện / công suất tác dụng: cấp 0.5 <small>Công suất phản kháng: cấp 1.0 · Hệ số công suất: ±0.01</small></td></tr>
+        <tr><th>Sai số điều khiển hệ số công suất</th><td>± 0.01</td></tr>
+        <tr><th>Đầu ra điều khiển tải</th><td>Tiếp điểm rơ-le · AC 5A / 380V</td></tr>
+        <tr><th>Giao diện người dùng</th><td>Màn hình LCD màu 5.0 inch + núm xoay</td></tr>
+        <tr><th>Cổng truyền thông</th><td>RS-232 · 3 × RS-485 (Modbus) · USB <small>Tùy chọn: Bluetooth / GPRS / module mạng</small></td></tr>
+        <tr><th>Nhiệt độ môi trường làm việc</th><td>−25 °C … +65 °C</td></tr>
+        <tr><th>Kích thước / lỗ khoét lắp đặt</th><td>270 × 140 × 125 mm <small>Lỗ khoét mặt tủ: 258 × 128 mm · lắp gắn chìm</small></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- TÀI LIỆU — chuyển thành phần riêng, nằm dưới thông số kỹ thuật -->
+<section id="tai-lieu">
+  <div class="wrap">
+    <div class="sec-h">
+      <div class="kicker">Tải về</div>
+      <h2>Tài liệu chính</h2>
+    </div>
+    <div class="doc-box">
+      <h3>Tài liệu</h3>
+      <a href="#" class="doc-item"><span class="pdf-ic">PDF</span>Bảng thông số sản phẩm (Datasheet)<span class="dl">⭳</span></a>
+      <a href="#" class="doc-item"><span class="pdf-ic">PDF</span>Hướng dẫn sử dụng &amp; lắp đặt<span class="dl">⭳</span></a>
+      <a href="#" class="doc-item"><span class="pdf-ic gray">DWG</span>Bản vẽ kích thước lắp đặt<span class="dl">⭳</span></a>
+      <a href="#" class="doc-item"><span class="pdf-ic">PDF</span>Chứng chỉ IEC 61000-4-5<span class="dl">⭳</span></a>
+      <a href="#" class="doc-item"><span class="pdf-ic gray">XLS</span>Bảng thanh ghi Modbus<span class="dl">⭳</span></a>
+      <a href="#" class="doc-more">Xem tất cả tài liệu →</a>
+    </div>
+  </div>
+</section>
+
+<!-- SẢN PHẨM LIÊN QUAN — bổ sung theo đề xuất -->
+<section id="lien-quan">
+  <div class="wrap">
+    <div class="sec-h">
+      <div class="kicker">Cùng dòng SmartCap</div>
+      <h2>Sản phẩm liên quan</h2>
+    </div>
+    <div class="rel">
+      <a href="#" class="rc cur">
+        <div class="rc-img"><img src="https://vedstar.com.vn/wp-content/uploads/2025/09/20181220144418_85239-1.jpg" alt="TDS-1531"></div>
+        <div class="rc-b"><div class="k">Đang xem</div><h4>TDS-1531</h4><p>Thiết bị đo lường &amp; điều khiển hạ áp</p></div>
+      </a>
+      <a href="#" class="rc">
+        <div class="rc-img"><img src="https://vedstar.com.vn/wp-content/uploads/2025/09/20181220144418_85239-1.jpg" alt="TDS-1551"></div>
+        <div class="rc-b"><div class="k">SmartCap</div><h4>TDS-1551</h4><p>Bộ điều khiển tụ bù mở rộng</p></div>
+      </a>
+      <a href="#" class="rc">
+        <div class="rc-img"><img src="https://vedstar.com.vn/wp-content/uploads/2025/09/20181220144418_85239-1.jpg" alt="Module SmartCap"></div>
+        <div class="rc-b"><div class="k">SmartCap</div><h4>Module tụ bù</h4><p>Module đóng cắt thông minh</p></div>
+      </a>
+      <a href="#" class="rc">
+        <div class="rc-img"><img src="https://vedstar.com.vn/wp-content/uploads/2025/09/20181220144418_85239-1.jpg" alt="HybridFR"></div>
+        <div class="rc-b"><div class="k">Giải pháp</div><h4>HybridFR™</h4><p>Giải pháp kết hợp thông minh</p></div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ĐỒNG HÀNH — giữ nguyên nội dung gốc -->
+<section id="dong-hanh">
+  <div class="wrap">
+    <div class="sec-h">
+      <div class="kicker">Cam kết VEDSTAR</div>
+      <h2>Đồng hành cùng khách hàng</h2>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div>
+        <h3>Presale</h3>
+        <p>Tư vấn lựa chọn giải pháp &amp; thiết bị phù hợp</p>
+      </div>
+      <div class="step">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a4 4 0 01-5.4 5.4L4 17v3h3l5.3-5.3a4 4 0 015.4-5.4z"/></svg></div>
+        <h3>In-sale</h3>
+        <p>Hỗ trợ triển khai kỹ thuật chính xác, đúng tiêu chuẩn</p>
+      </div>
+      <div class="step">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.8 19.8 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7c.1 1 .4 1.9.7 2.8a2 2 0 01-.5 2.1L8.1 9.9a16 16 0 006 6l1.3-1.2a2 2 0 012.1-.5c.9.3 1.8.6 2.8.7a2 2 0 011.7 2z"/></svg></div>
+        <h3>After-sale</h3>
+        <p>Dịch vụ hậu mãi tận tâm, kịp thời và hiệu quả</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- LIÊN HỆ — form đã sửa toàn bộ trường lỗi -->
+<section id="lien-he" style="border-bottom:0">
+  <div class="wrap ct">
+    <div class="ct-info">
+      <div class="sec-h">
+        <div class="kicker">Liên hệ về sản phẩm</div>
+        <h2>Nhận tư vấn &amp; báo giá</h2>
+      </div>
+      <p>Để lại thông tin, đội ngũ kỹ thuật VEDSTAR sẽ liên hệ trong vòng 24 giờ làm việc.</p>
+      <div class="ct-row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.8 19.8 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7c.1 1 .4 1.9.7 2.8a2 2 0 01-.5 2.1L8.1 9.9a16 16 0 006 6l1.3-1.2a2 2 0 012.1-.5c.9.3 1.8.6 2.8.7a2 2 0 011.7 2z"/></svg>
+        <span><b>Hotline:</b> 024.982.1234</span>
+      </div>
+      <div class="ct-row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 7l10 6 10-6"/></svg>
+        <span><b>Email:</b> info@vedstar.com.vn</span>
+      </div>
+      <div class="ct-row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 1118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        <span><b>Văn phòng:</b> Số 110, Louis I, Louis City Đại Mỗ, Nam Từ Liêm, Hà Nội</span>
+      </div>
+    </div>
+
+    <form id="frm" novalidate>
+      <div class="ok" id="ok">Đã gửi thành công. VEDSTAR sẽ liên hệ với bạn trong vòng 24 giờ làm việc.</div>
+      <div class="f2">
+        <div class="fg">
+          <label for="n">Họ và tên <em>*</em></label>
+          <input id="n" required placeholder="Nguyễn Văn A">
+        </div>
+        <div class="fg">
+          <label for="c">Công ty</label>
+          <input id="c" placeholder="Tên công ty">
+        </div>
+      </div>
+      <div class="f2">
+        <div class="fg">
+          <label for="e">Email <em>*</em></label>
+          <input id="e" type="email" required placeholder="ten@congty.com.vn">
+        </div>
+        <div class="fg">
+          <label for="p">Số điện thoại <em>*</em></label>
+          <input id="p" type="tel" required placeholder="09xx xxx xxx">
+        </div>
+      </div>
+      <div class="fg">
+        <label for="s">Sản phẩm / dịch vụ quan tâm</label>
+        <select id="s">
+          <option selected>TDS-1531 — Bộ điều khiển tụ bù</option>
+          <option>SmartCap — Module tụ bù</option>
+          <option>Giải pháp HybridFR™</option>
+          <option>SVG / APF — Chất lượng điện năng</option>
+          <option>BESS — Lưu trữ năng lượng</option>
+          <option>Dịch vụ kỹ thuật</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label for="m">Nội dung yêu cầu</label>
+        <textarea id="m" placeholder="Mô tả hệ thống hiện tại, công suất, số nhóm tụ cần điều khiển…"></textarea>
+      </div>
+      <button type="submit" class="btn btn-r" style="width:100%;justify-content:center">Gửi yêu cầu tư vấn</button>
+      <p class="hint">Thông tin chỉ dùng để liên hệ tư vấn, không chia sẻ cho bên thứ ba.</p>
+    </form>
+  </div>
+</section>
+
+<!-- FOOTER — giữ nền tối gốc; link MXH đã trỏ đúng kênh -->
+<footer>
+  <div class="wrap">
+    <div class="f-grid">
+      <div>
+        <a href="#" class="logo" style="margin-bottom:14px">
+          <svg viewBox="0 0 24 24" fill="#E8262A" style="width:26px;height:26px"><path d="M12 1.6l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 16.8 5.9 20.2l1.4-6.8L2.2 8.7l6.9-.8z"/></svg>
+          <b style="color:#fff;font-size:21px">VEDSTAR</b>
+        </a>
+        <p style="font-size:13.5px;line-height:1.7">Số 110, Louis I, Louis City Đại Mỗ,<br>Nam Từ Liêm, Hà Nội<br>info@vedstar.com.vn · 024.982.1234</p>
+        <h5 style="margin-top:20px">Kết nối</h5>
+        <div class="soc">
+          <!-- Đã sửa: mỗi icon trỏ đúng kênh của VEDSTAR (thay URL thật khi có) -->
+          <a href="https://www.facebook.com/vedstar" aria-label="Facebook VEDSTAR">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 21v-8h2.7l.4-3h-3.1V8.1c0-.9.3-1.5 1.6-1.5h1.6V3.9c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.2H7.8v3h2.7v8z"/></svg>
+          </a>
+          <a href="https://www.linkedin.com/company/vedstar" aria-label="LinkedIn VEDSTAR">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 8.5H3.6V21h2.9zM5 3.5a1.7 1.7 0 100 3.4 1.7 1.7 0 000-3.4zM21 13.6c0-3.2-1.7-4.7-4-4.7-1.8 0-2.6 1-3.1 1.7V8.5H11V21h2.9v-6.7c0-1.3.6-2.1 1.9-2.1s1.9.9 1.9 2.1V21H21z"/></svg>
+          </a>
+          <a href="https://www.youtube.com/@vedstar" aria-label="YouTube VEDSTAR">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M22 12s0-3.3-.4-4.8a2.5 2.5 0 00-1.8-1.8C18.3 5 12 5 12 5s-6.3 0-7.8.4A2.5 2.5 0 002.4 7.2C2 8.7 2 12 2 12s0 3.3.4 4.8a2.5 2.5 0 001.8 1.8c1.5.4 7.8.4 7.8.4s6.3 0 7.8-.4a2.5 2.5 0 001.8-1.8c.4-1.5.4-4.8.4-4.8zM10 15.5v-7l6 3.5z"/></svg>
+          </a>
+        </div>
+      </div>
+      <div>
+        <h5>Sản phẩm &amp; Giải pháp</h5>
+        <ul>
+          <li><a href="#">SmartCap — Bù công suất phản kháng</a></li>
+          <li><a href="#">Giải pháp HybridFR™</a></li>
+          <li><a href="#">SVG / APF — Chất lượng điện năng</a></li>
+          <li><a href="#">BESS — Lưu trữ năng lượng</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Dịch vụ</h5>
+        <ul>
+          <li><a href="#">Đánh giá chất lượng điện năng</a></li>
+          <li><a href="#">Đào tạo kỹ thuật</a></li>
+          <li><a href="#">Nâng cấp, bảo trì sản phẩm</a></li>
+          <li><a href="#">Phụ tùng thay thế</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="f-bot">
+      <!-- Đã sửa: năm lấy tự động, không hard-code -->
+      <div>© <span id="yr"></span> Bản quyền thuộc về Công ty cổ phần VEDSTAR</div>
+      <div><a href="#">Chính sách bảo mật</a></div>
+    </div>
+  </div>
+</footer>
+
+<script>
+// Năm bản quyền tự động
+document.getElementById('yr').textContent = new Date().getFullYear();
+
+// Gallery
+const thumbs=[...document.querySelectorAll('.thumb:not(.t360)')];
+const mainImg=document.getElementById('mainImg');
+const gal=document.getElementById('galMain');
+thumbs.forEach(t=>t.addEventListener('click',()=>{
+  gal.classList.remove('spin');
+  mainImg.style.transform='';
+  thumbs.forEach(x=>x.classList.remove('on'));
+  document.getElementById('btn360').classList.remove('on');
+  t.classList.add('on');
+  mainImg.src=t.querySelector('img').src;
+  mainImg.alt=t.dataset.alt;
+}));
+
+// Chế độ 360° — demo kéo để xoay (khi có bộ ảnh chụp quanh trục sẽ thay bằng chuỗi frame thật)
+const btn360=document.getElementById('btn360');
+let dragging=false,lastX=0,angle=0;
+btn360.addEventListener('click',()=>{
+  thumbs.forEach(x=>x.classList.remove('on'));
+  btn360.classList.add('on');
+  gal.classList.add('spin');
+  angle=0; mainImg.style.transform='perspective(900px) rotateY(0deg)';
+});
+const start=x=>{if(!gal.classList.contains('spin'))return;dragging=true;lastX=x};
+const move=x=>{
+  if(!dragging)return;
+  angle+=(x-lastX)*0.5; lastX=x;
+  mainImg.style.transform=`perspective(900px) rotateY(${angle}deg)`;
+};
+gal.addEventListener('mousedown',e=>start(e.clientX));
+window.addEventListener('mousemove',e=>move(e.clientX));
+window.addEventListener('mouseup',()=>dragging=false);
+gal.addEventListener('touchstart',e=>start(e.touches[0].clientX),{passive:true});
+gal.addEventListener('touchmove',e=>move(e.touches[0].clientX),{passive:true});
+gal.addEventListener('touchend',()=>dragging=false);
+
+// Thanh neo: scrollspy
+const links=[...document.querySelectorAll('.anav a')];
+const secs=links.map(a=>document.querySelector(a.getAttribute('href'))).filter(Boolean);
+const spy=new IntersectionObserver(es=>{
+  es.forEach(e=>{
+    if(e.isIntersecting) links.forEach(l=>l.classList.toggle('on', l.getAttribute('href')==='#'+e.target.id));
+  });
+},{rootMargin:'-130px 0px -65% 0px'});
+secs.forEach(s=>spy.observe(s));
+
+// Form — đã thay các trường lỗi bằng trường chuẩn
+document.getElementById('frm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const f=e.target;
+  if(!f.querySelector('#n').value.trim()||!f.querySelector('#e').value.trim()||!f.querySelector('#p').value.trim()){
+    alert('Vui lòng điền Họ và tên, Email và Số điện thoại.');return;
+  }
+  document.getElementById('ok').classList.add('show');
+  f.reset();
+  document.getElementById('ok').scrollIntoView({block:'center'});
+});
+</script>
+</body>
+</html>
